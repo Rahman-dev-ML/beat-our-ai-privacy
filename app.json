@@ -15,6 +15,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.beatoireai.tictactoe",
+      "buildNumber": "11",
       "icon": "./assets/icon.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -22,7 +23,7 @@
     },
     "android": {
       "package": "com.beatoireai.tictactoe",
-      "versionCode": 2,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#0B1C24",
         "foregroundImage": "./assets/android-icon-foreground.png",

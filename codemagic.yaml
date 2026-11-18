@@ -75,18 +75,36 @@ workflows:
         script: xcode-project use-profiles
       - name: Increment build number
         script: |
+          set -e
           cd $CM_BUILD_DIR/ios
-          LATEST_TF=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo "")
-          LATEST_AS=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo "")
-          # Pick the highest of the two (whichever is bigger wins)
-          LATEST_BUILD_NUMBER=$(( LATEST_TF > LATEST_AS ? LATEST_TF : LATEST_AS ))
-          if [ -z "$LATEST_BUILD_NUMBER" ] || [ "$LATEST_BUILD_NUMBER" = "0" ]; then
-            UPDATED_BUILD_NUMBER=$BUILD_NUMBER
-          else
-            UPDATED_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
-          fi
-          echo "Latest TF=$LATEST_TF AS=$LATEST_AS → new build=$UPDATED_BUILD_NUMBER"
+          # Version-scoped TestFlight + App Store; never reuse a build already on ASC.
+          LATEST_TF=$(app-store-connect get-latest-testflight-build-number \
+            --platform IOS \
+            --app-store-version "1.1.0" \
+            "$APP_STORE_APPLE_ID" 2>/dev/null || true)
+          LATEST_TF_ANY=$(app-store-connect get-latest-testflight-build-number \
+            --platform IOS \
+            "$APP_STORE_APPLE_ID" 2>/dev/null || true)
+          LATEST_AS=$(app-store-connect get-latest-app-store-build-number \
+            "$APP_STORE_APPLE_ID" 2>/dev/null || true)
+          UPDATED_BUILD_NUMBER=$(python3 - <<PY
+          vals = []
+          for raw in ["$LATEST_TF", "$LATEST_TF_ANY", "$LATEST_AS", "10", "${BUILD_NUMBER:-0}"]:
+              raw = (raw or "").strip()
+              if raw.isdigit():
+                  vals.append(int(raw))
+          print(max(vals) + 1 if vals else 11)
+          PY
+          )
+          echo "TF(1.1.0)=$LATEST_TF TF(any)=$LATEST_TF_ANY AS=$LATEST_AS CM=$BUILD_NUMBER → new CFBundleVersion=$UPDATED_BUILD_NUMBER"
           agvtool new-version -all "$UPDATED_BUILD_NUMBER"
+          # Expo/agvtool can miss some plists — force every Info.plist under ios/
+          while IFS= read -r plist; do
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $UPDATED_BUILD_NUMBER" "$plist" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $UPDATED_BUILD_NUMBER" "$plist" 2>/dev/null \
+              || true
+            echo "plist $plist => $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" 2>/dev/null || echo '?')"
+          done < <(find "$CM_BUILD_DIR/ios" -name Info.plist -print)
       - name: Build IPA
         script: |
           cd $CM_BUILD_DIR/ios
