@@ -11,9 +11,9 @@ const root = process.cwd();
 test('app package and version', () => {
   const app = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8'));
   assert.equal(app.expo.name, 'Beat Our AI');
-  assert.equal(app.expo.version, '1.1.0');
+  assert.equal(app.expo.version, '1.1.2');
   assert.equal(app.expo.android.package, 'com.beatoireai.tictactoe');
-  assert.equal(app.expo.android.versionCode, 2);
+  assert.equal(app.expo.android.versionCode, 11);
 });
 
 test('Timed and Misère removed', () => {

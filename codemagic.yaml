@@ -17,7 +17,7 @@ workflows:
         # App Store Connect → App Information → Apple ID (numeric). Update if wrong.
         APP_STORE_APPLE_ID: 6832355509
       node: 22
-      xcode: latest
+      xcode: 26.6   # NOT latest: apps built with the iOS 27 SDK must adopt UIScene or they crash at launch on iOS 27 (Apple rejected 1.1.2 build 15 for this); the Expo template does not yet
       cocoapods: default
     scripts:
       - name: Install npm dependencies
